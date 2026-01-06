@@ -19,7 +19,6 @@ const dbSchema = {
   verification,
   // app tables
   customers
-  // relations
 }
 
 function initializeDb(url: string) {
