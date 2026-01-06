@@ -1,6 +1,7 @@
 import { config } from "dotenv"
 import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
+import { user, session, account, verification } from "./schema/auth"
 import { customers } from "./schema/customers"
 
 config({ path: ".env.local" })
@@ -11,7 +12,12 @@ if (!databaseUrl) {
 }
 
 const dbSchema = {
-  // tables
+  // auth tables
+  user,
+  session,
+  account,
+  verification,
+  // app tables
   customers
   // relations
 }

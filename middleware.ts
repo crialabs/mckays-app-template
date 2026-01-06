@@ -1,17 +1,26 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server"
-import { NextResponse } from "next/server"
+import { betterFetch } from "@better-fetch/fetch"
+import type { Session } from "better-auth/types"
+import { NextResponse, type NextRequest } from "next/server"
 
-const isProtectedRoute = createRouteMatcher(["/dashboard(.*)"])
+export default async function authMiddleware(request: NextRequest) {
+  const { data: session } = await betterFetch<Session>(
+    "/api/auth/get-session",
+    {
+      baseURL: request.nextUrl.origin,
+      headers: {
+        cookie: request.headers.get("cookie") || ""
+      }
+    }
+  )
 
-export default clerkMiddleware(async (auth, req) => {
-  const { userId, redirectToSignIn } = await auth()
+  const isProtectedRoute = request.nextUrl.pathname.startsWith("/dashboard")
 
-  if (!userId && isProtectedRoute(req)) {
-    return redirectToSignIn()
+  if (isProtectedRoute && !session) {
+    return NextResponse.redirect(new URL("/login", request.url))
   }
 
   return NextResponse.next()
-})
+}
 
 export const config = {
   matcher: [

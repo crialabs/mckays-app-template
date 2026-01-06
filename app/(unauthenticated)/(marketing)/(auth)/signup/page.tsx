@@ -1,14 +1,55 @@
 "use client"
 
-import { SignUp } from "@clerk/nextjs"
-import { dark } from "@clerk/themes"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { authClient } from "@/lib/auth-client"
 import { Star, Users, BookOpen, Trophy, CheckCircle } from "lucide-react"
-import { useTheme } from "next-themes"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
+import { useState } from "react"
+import { toast } from "sonner"
 
 export default function SignUpPage() {
-  const { theme } = useTheme()
+  const router = useRouter()
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+
+    try {
+      const result = await authClient.signUp.email({
+        email,
+        password,
+        name
+      })
+
+      if (result.error) {
+        toast.error(result.error.message || "Failed to create account")
+      } else {
+        toast.success("Account created successfully!")
+        router.push("/dashboard")
+      }
+    } catch (error) {
+      toast.error("An error occurred during sign up")
+      console.error(error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   return (
     <div className="container mx-auto px-4 py-16">
@@ -51,7 +92,7 @@ export default function SignUpPage() {
               {
                 icon: Users,
                 title: "Authentication",
-                desc: "Clerk pre-configured"
+                desc: "Better Auth configured"
               },
               {
                 icon: Trophy,
@@ -206,11 +247,67 @@ export default function SignUpPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
           >
-            <SignUp
-              forceRedirectUrl="/dashboard"
-              signInUrl="/login"
-              appearance={{ baseTheme: theme === "dark" ? dark : undefined }}
-            />
+            <Card>
+              <CardHeader>
+                <CardTitle>Get started</CardTitle>
+                <CardDescription>
+                  Create your account to start building
+                </CardDescription>
+              </CardHeader>
+              <form onSubmit={handleSubmit}>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Name</Label>
+                    <Input
+                      id="name"
+                      type="text"
+                      placeholder="John Doe"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      disabled={isLoading}
+                      minLength={8}
+                    />
+                    <p className="text-muted-foreground text-xs">
+                      Must be at least 8 characters
+                    </p>
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? "Creating account..." : "Create account"}
+                  </Button>
+                </CardFooter>
+              </form>
+            </Card>
           </motion.div>
         </motion.div>
       </div>

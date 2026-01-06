@@ -17,7 +17,7 @@ import {
   SidebarMenuItem,
   useSidebar
 } from "@/components/ui/sidebar"
-import { useClerk } from "@clerk/nextjs"
+import { authClient } from "@/lib/auth-client"
 import {
   ChevronsUpDown,
   CreditCard,
@@ -29,6 +29,7 @@ import {
 } from "lucide-react"
 import { useTheme } from "next-themes"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 
 export function NavUser({
   user
@@ -42,7 +43,7 @@ export function NavUser({
 }) {
   const { isMobile } = useSidebar()
   const { theme, setTheme } = useTheme()
-  const { signOut } = useClerk()
+  const router = useRouter()
 
   const getInitials = (name: string) => {
     const words = name.split(" ")
@@ -50,6 +51,11 @@ export function NavUser({
       return words[0][0] + words[1][0]
     }
     return name.slice(0, 2).toUpperCase()
+  }
+
+  const handleSignOut = async () => {
+    await authClient.signOut()
+    router.push("/")
   }
 
   return (
@@ -128,7 +134,7 @@ export function NavUser({
               {theme === "dark" ? "Light Mode" : "Dark Mode"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => signOut()}>
+            <DropdownMenuItem onClick={handleSignOut}>
               <LogOut />
               Log out
             </DropdownMenuItem>

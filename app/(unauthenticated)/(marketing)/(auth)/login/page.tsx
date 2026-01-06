@@ -1,14 +1,53 @@
 "use client"
 
-import { SignIn } from "@clerk/nextjs"
-import { dark } from "@clerk/themes"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { authClient } from "@/lib/auth-client"
 import { motion } from "framer-motion"
 import { ArrowRight, Sparkles, Zap, Shield, Rocket } from "lucide-react"
-import { useTheme } from "next-themes"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
 
 export default function LoginPage() {
-  const { theme } = useTheme()
+  const router = useRouter()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+
+    try {
+      const result = await authClient.signIn.email({
+        email,
+        password
+      })
+
+      if (result.error) {
+        toast.error(result.error.message || "Failed to sign in")
+      } else {
+        toast.success("Successfully signed in!")
+        router.push("/dashboard")
+      }
+    } catch (error) {
+      toast.error("An error occurred during sign in")
+      console.error(error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   return (
     <div className="container mx-auto px-4 py-16">
@@ -192,7 +231,7 @@ export default function LoginPage() {
             <div className="flex-1">
               <p className="text-sm font-medium">Secure & Trusted</p>
               <p className="text-muted-foreground text-xs">
-                SOC2 compliant infrastructure
+                Enterprise-grade security
               </p>
             </div>
           </motion.div>
@@ -237,22 +276,51 @@ export default function LoginPage() {
             transition={{ duration: 0.5, delay: 0.4 }}
             className="relative"
           >
-            <motion.div
-              className="from-brand-primary/20 to-brand-secondary/20 absolute -inset-1 rounded-lg bg-gradient-to-r opacity-50 blur-xl"
-              animate={{
-                opacity: [0.3, 0.6, 0.3]
-              }}
-              transition={{
-                duration: 3,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            />
-            <SignIn
-              forceRedirectUrl="/dashboard"
-              signUpUrl="/signup"
-              appearance={{ baseTheme: theme === "dark" ? dark : undefined }}
-            />
+            <Card>
+              <CardHeader>
+                <CardTitle>Welcome back</CardTitle>
+                <CardDescription>
+                  Enter your credentials to access your account
+                </CardDescription>
+              </CardHeader>
+              <form onSubmit={handleSubmit}>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      disabled={isLoading}
+                    />
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? "Signing in..." : "Sign in"}
+                  </Button>
+                </CardFooter>
+              </form>
+            </Card>
           </motion.div>
         </motion.div>
       </div>
