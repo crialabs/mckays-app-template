@@ -2,7 +2,7 @@
 
 import { createCheckoutUrl } from "@/actions/stripe"
 import { Button } from "@/components/ui/button"
-import { useAuth } from "@clerk/nextjs"
+import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -20,12 +20,12 @@ export function PricingButton({
   className,
   variant = "default"
 }: PricingButtonProps) {
-  const { isSignedIn } = useAuth()
+  const { data: session } = authClient.useSession()
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
   const handleClick = async () => {
-    if (!isSignedIn) {
+    if (!session?.user) {
       // Store the payment link for post-auth redirect
       sessionStorage.setItem("pendingCheckout", paymentLink)
       toast.info("Please sign in to continue")

@@ -7,8 +7,9 @@ import {
   updateCustomerByUserId
 } from "@/actions/customers"
 import { SelectCustomer } from "@/db/schema/customers"
+import { auth } from "@/lib/auth"
 import { stripe } from "@/lib/stripe"
-import { auth } from "@clerk/nextjs/server"
+import { headers } from "next/headers"
 import Stripe from "stripe"
 
 type MembershipStatus = SelectCustomer["membership"]
@@ -140,9 +141,11 @@ export const createCheckoutUrl = async (
   paymentLinkUrl: string
 ): Promise<{ url: string | null; error: string | null }> => {
   try {
-    const { userId } = await auth()
+    const session = await auth.api.getSession({
+      headers: await headers()
+    })
 
-    if (!userId) {
+    if (!session?.user?.id) {
       return { url: null, error: "User must be authenticated" }
     }
 
@@ -152,7 +155,7 @@ export const createCheckoutUrl = async (
 
     // Add client_reference_id to the Stripe payment link
     const url = new URL(paymentLinkUrl)
-    url.searchParams.set("client_reference_id", userId)
+    url.searchParams.set("client_reference_id", session.user.id)
 
     return { url: url.toString(), error: null }
   } catch (error) {

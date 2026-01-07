@@ -1,5 +1,6 @@
 import { getCustomerByUserId } from "@/actions/customers"
-import { currentUser } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import DashboardClientLayout from "./_components/layout-client"
 
@@ -8,13 +9,15 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const user = await currentUser()
+  const session = await auth.api.getSession({
+    headers: await headers()
+  })
 
-  if (!user) {
+  if (!session?.user) {
     redirect("/login")
   }
 
-  const customer = await getCustomerByUserId(user.id)
+  const customer = await getCustomerByUserId(session.user.id)
 
   // Gate dashboard access for pro members only
   // Store a message to show why they were redirected
@@ -24,12 +27,9 @@ export default async function DashboardLayout({
   }
 
   const userData = {
-    name:
-      user.firstName && user.lastName
-        ? `${user.firstName} ${user.lastName}`
-        : user.firstName || user.username || "User",
-    email: user.emailAddresses[0]?.emailAddress || "",
-    avatar: user.imageUrl,
+    name: session.user.name || "User",
+    email: session.user.email || "",
+    avatar: session.user.image || "",
     membership: customer.membership
   }
 

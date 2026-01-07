@@ -1,11 +1,14 @@
 import { getBillingDataByUserId } from "@/actions/customers"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
+import { headers } from "next/headers"
 import { AlertCircle, CreditCard } from "lucide-react"
 
 export default async function BillingPage() {
-  const { userId } = await auth()
+  const session = await auth.api.getSession({
+    headers: await headers()
+  })
 
-  if (!userId) {
+  if (!session?.user?.id) {
     return (
       <div>
         <div className="bg-destructive/10 flex items-center gap-3 rounded-lg p-4">
@@ -18,7 +21,7 @@ export default async function BillingPage() {
     )
   }
 
-  const customerResponse = await getBillingDataByUserId(userId)
+  const customerResponse = await getBillingDataByUserId(session.user.id)
   console.log(customerResponse)
 
   const customerData = customerResponse.customer

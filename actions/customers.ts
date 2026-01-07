@@ -2,8 +2,9 @@
 
 import { db } from "@/db"
 import { customers, type SelectCustomer } from "@/db/schema/customers"
-import { currentUser } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
 import { eq } from "drizzle-orm"
+import { headers } from "next/headers"
 
 export async function getCustomerByUserId(
   userId: string
@@ -17,25 +18,27 @@ export async function getCustomerByUserId(
 
 export async function getBillingDataByUserId(userId: string): Promise<{
   customer: SelectCustomer | null
-  clerkEmail: string | null
+  userEmail: string | null
   stripeEmail: string | null
 }> {
-  // Get Clerk user data
-  const user = await currentUser()
+  // Get Better Auth session
+  const session = await auth.api.getSession({
+    headers: await headers()
+  })
 
-  // Get profile to fetch Stripe customer ID
+  // Get customer to fetch Stripe customer ID
   const customer = await db.query.customers.findFirst({
     where: eq(customers.userId, userId)
   })
 
   // Get Stripe email if it exists
   const stripeEmail = customer?.stripeCustomerId
-    ? user?.emailAddresses[0]?.emailAddress || null
+    ? session?.user?.email || null
     : null
 
   return {
     customer: customer || null,
-    clerkEmail: user?.emailAddresses[0]?.emailAddress || null,
+    userEmail: session?.user?.email || null,
     stripeEmail
   }
 }

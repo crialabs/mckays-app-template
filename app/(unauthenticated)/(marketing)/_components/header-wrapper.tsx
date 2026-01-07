@@ -1,16 +1,19 @@
 import { getCustomerByUserId } from "@/actions/customers"
 import { SelectCustomer } from "@/db/schema/customers"
-import { currentUser } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth"
+import { headers } from "next/headers"
 import { Header } from "./header"
 
 export async function HeaderWrapper() {
-  const user = await currentUser()
+  const session = await auth.api.getSession({
+    headers: await headers()
+  })
   let membership: SelectCustomer["membership"] | null = null
 
-  if (user) {
-    const customer = await getCustomerByUserId(user.id)
+  if (session?.user) {
+    const customer = await getCustomerByUserId(session.user.id)
     membership = customer?.membership ?? "free"
   }
 
-  return <Header userMembership={membership} />
+  return <Header userMembership={membership} isSignedIn={!!session?.user} />
 }
